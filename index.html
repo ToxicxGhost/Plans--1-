@@ -19,6 +19,7 @@
       min-height: 100vh;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      cursor: pointer;
     }
 
     canvas {
@@ -86,7 +87,13 @@
     ];
 
     let width, height;
-    let rows = [];
+    let items = [];
+    let animationStartTime = null;
+
+    // Delay (in ms) between each phrase appearing; increase for slower reveal
+    const STAGGER_DELAY = 45;
+    // Fade-in duration (in ms) for each individual phrase
+    const FADE_DURATION = 400;
 
     function isInsideHeart(x, y) {
       const a = x * x + y * y - 1;
@@ -96,14 +103,12 @@
     function buildHeartLayout() {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
-      rows = [];
+      items = [];
+      animationStartTime = null;
 
-      // Increased scale from 0.36 to 0.43 so the heart fills more of the screen
       const scale = Math.min(width, height) * 0.43;
       const centerX = width / 2;
       const centerY = height / 2 + scale * 0.14;
-      
-      // Slightly denser rows to pack more languages in cleanly
       const lineHeight = Math.max(13, Math.floor(scale / 25));
       const fontSize = Math.max(10, Math.floor(lineHeight * 0.72));
 
@@ -140,32 +145,30 @@
             const gap = fontSize * 0.85;
 
             if (cursorX + textWidth <= seg.end) {
-              rows.push({
+              items.push({
                 text: text,
                 x: cursorX,
                 y: py,
+                width: textWidth,
                 fontSize: fontSize,
-                // Assign one of three wine-red tones for depth
                 tone: Math.random()
               });
               cursorX += textWidth + gap;
               phraseIndex++;
             } else {
-              // Try finding a shorter phrase from the list that fits the remaining edge
-              let fitted = false;
               for (let offset = 1; offset < 15; offset++) {
                 const altText = phrases[(phraseIndex + offset) % phrases.length];
                 const altWidth = ctx.measureText(altText).width;
                 if (segWidth > altWidth && cursorX + altWidth <= seg.end) {
-                  rows.push({
+                  items.push({
                     text: altText,
                     x: cursorX,
                     y: py,
+                    width: altWidth,
                     fontSize: fontSize,
                     tone: Math.random()
                   });
                   phraseIndex += offset + 1;
-                  fitted = true;
                   break;
                 }
               }
@@ -177,44 +180,80 @@
     }
 
     function render(time) {
+      if (!animationStartTime) {
+        animationStartTime = time;
+      }
+
+      const elapsed = time - animationStartTime;
+      const totalRevealDuration = items.length * STAGGER_DELAY + FADE_DURATION;
+
       ctx.fillStyle = '#050102';
       ctx.fillRect(0, 0, width, height);
 
-      // Smooth heartbeat pulse
-      const pulse = 1 + Math.sin(time * 0.0025) * 0.02;
+      // Start gentle heartbeat pulse smoothly after the heart finishes forming
+      let pulse = 1;
+      if (elapsed > totalRevealDuration) {
+        const pulseTime = elapsed - totalRevealDuration;
+        pulse = 1 + Math.sin(pulseTime * 0.0025) * 0.02;
+      }
 
       ctx.save();
       ctx.translate(width / 2, height / 2);
       ctx.scale(pulse, pulse);
       ctx.translate(-width / 2, -height / 2);
 
-      rows.forEach(item => {
+      items.forEach((item, index) => {
+        const itemStart = index * STAGGER_DELAY;
+        const itemElapsed = elapsed - itemStart;
+
+        // Skip drawing phrases whose turn hasn't arrived yet
+        if (itemElapsed <= 0) return;
+
+        // Ease-out progress from 0 to 1
+        const rawProgress = Math.min(1, itemElapsed / FADE_DURATION);
+        const ease = 1 - Math.pow(1 - rawProgress, 3);
+
+        ctx.save();
+        ctx.globalAlpha = ease;
+
+        // Subtle pop-in scale around each word's center
+        const wordCenterX = item.x + item.width / 2;
+        const wordCenterY = item.y - item.fontSize * 0.3;
+        const itemScale = 0.75 + 0.25 * ease;
+
+        ctx.translate(wordCenterX, wordCenterY);
+        ctx.scale(itemScale, itemScale);
+        ctx.translate(-wordCenterX, -wordCenterY);
+
         ctx.font = `600 ${item.fontSize}px sans-serif`;
 
         // Rich Wine Red / Burgundy / Merlot palette
         if (item.tone > 0.78) {
-          // Highlight ruby-wine accent
           ctx.shadowColor = '#a41623';
           ctx.shadowBlur = 12;
           ctx.fillStyle = '#b11226';
         } else if (item.tone > 0.35) {
-          // Classic deep wine red
           ctx.shadowColor = '#721121';
           ctx.shadowBlur = 8;
           ctx.fillStyle = '#8b1e2f';
         } else {
-          // Dark merlot shadow tone
           ctx.shadowColor = '#4a0812';
           ctx.shadowBlur = 5;
           ctx.fillStyle = '#6e1423';
         }
 
         ctx.fillText(item.text, item.x, item.y);
+        ctx.restore();
       });
 
       ctx.restore();
       requestAnimationFrame(render);
     }
+
+    // Click or tap anywhere to replay the one-by-one reveal
+    window.addEventListener('click', () => {
+      animationStartTime = null;
+    });
 
     window.addEventListener('resize', buildHeartLayout);
     buildHeartLayout();
