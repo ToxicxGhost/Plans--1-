@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wine Red Multilingual Love Heart</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050102;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="heartCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('heartCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // 115+ languages and dialects from around the world
+    const phrases = [
+      // Global & European
+      "I love you", "Te amo", "Te quiero", "Je t'aime", "Ich liebe dich",
+      "Ti amo", "Eu te amo", "Я тебя люблю", "Kocham cię", "Volim te",
+      "Ljubim te", "Miluji tě", "Ľúbim ťa", "Szeretlek", "Te iubesc",
+      "Обичам те", "Те сакам", "Я цябе кахаю", "Я тебе кохаю", "Σ' αγαπώ",
+      "Jeg elsker dig", "Jeg elsker deg", "Jag älskar dig", "Minä rakastan sinua",
+      "Ma armastan sind", "Es tevi mīlu", "Aš tave myliu", "Ég elska þig",
+      "Tá grá agam duit", "Dw i'n dy garu di", "Tha gaol agam ort",
+      "Maite zaitut", "T'estimo", "Quérote", "Ek is lief vir jou",
+      "Ik hou van jou", "Ech hunn dech gär", "Inħobbok", "Të dua",
+      "მიყვარხარ", "Ես քեզ սիրում եմ", "Mən səni sevirəm",
+
+      // South Asian
+      "मैं तुमसे प्यार करता हूँ", "मी तुझ्यावर प्रेम करतो", "আমি তোমাকে ভালোবাসি",
+      "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "હું તને પ્રેમ કરું છું", "म तिमीलाई माया गर्छु",
+      "நான் உன்னை காதலிக்கிறேன்", "నేను నిన్ను ప్రేమిస్తున్నాను",
+      "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു",
+      "ମୁଁ ତୁମକୁ ଭଲ ପାଏ", "মই তোমাক ভাল পাওঁ", "میں تم سے پیار کرتا ہوں",
+      "زه تا سره مینه لرم", "مں تہانوں پیار کردا ہاں", "මම ඔයාට ආදරෙයි",
+      "އަހަރެން ތިބާ ދެކެ ލޯބިވޭ", "ང་ཁྱོད་ལ་དགའ་པོ་ཡོད",
+
+      // East & Southeast Asian
+      "我爱你", "我愛你", "愛してる", "사랑해", "사랑해요",
+      "Anh yêu em", "Em yêu anh", "ฉันรักคุณ", "ผมรักคุณ",
+      "ຂ້ອຍຮັກເຈົ້າ", "ខ្ញុំស្រលាញ់អ្នក", "ချစ်တယ်", "Aku cinta kamu",
+      "Saya cinta awak", "Mahal kita", "Iniibig kita", "Gihigugma tika",
+      "Ay-ayaten ka", "Kaluguran daka", "Би чамд хайртай",
+
+      // Middle Eastern & Central Asian
+      "أحبك", "بحبك", "دوستت دارم", "Seni seviyorum", "Ez ji te hez dikim",
+      "אני אוהב אותך", "אני אוהבת אותך", "Мен сені жақсы көремін",
+      "Men seni sevaman", "Мен сени сүйөм", "Men seni söýýärin",
+      "Ман туро дӯст медорам",
+
+      // African
+      "Nakupenda", "Ngiyakuthanda", "Ndiyakuthanda", "Ke a go rata",
+      "Ke a u rata", "Ndinokuda", "Ndimakukonda", "Ndagukunda",
+      "Nkwagala", "Nalingi yo", "Mo nifẹ rẹ", "Ina son ki",
+      "Hụrụ m gị n'anya", "Waan ku jeclahay", "እወድሻለሁ", "እወድሃለሁ",
+      "አፈቅርሃለሁ", "Tiako ianao", "Kea u rata", "Ngiyakutsandza",
+
+      // Pacific, Indigenous & Constructed
+      "Aloha wau iā ʻoe", "Aroha ahau ki a koe", "Ou te alofa ia te oe",
+      "ʻOku ou ʻofa kiate koe", "Au domoni iko", "Mi amas vin",
+      "Te aroha nei au ia oe", "Ni sa lomani iko"
+    ];
+
+    let width, height;
+    let rows = [];
+
+    function isInsideHeart(x, y) {
+      const a = x * x + y * y - 1;
+      return (a * a * a - x * x * y * y * y) <= 0;
+    }
+
+    function buildHeartLayout() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      rows = [];
+
+      // Increased scale from 0.36 to 0.43 so the heart fills more of the screen
+      const scale = Math.min(width, height) * 0.43;
+      const centerX = width / 2;
+      const centerY = height / 2 + scale * 0.14;
+      
+      // Slightly denser rows to pack more languages in cleanly
+      const lineHeight = Math.max(13, Math.floor(scale / 25));
+      const fontSize = Math.max(10, Math.floor(lineHeight * 0.72));
+
+      ctx.font = `600 ${fontSize}px sans-serif`;
+
+      let phraseIndex = 0;
+
+      for (let py = centerY - scale * 1.35; py <= centerY + scale * 1.15; py += lineHeight) {
+        const ny = -(py - centerY) / scale;
+        let currentSegments = [];
+        let inSegment = false;
+        let segStart = 0;
+
+        for (let px = centerX - scale * 1.3; px <= centerX + scale * 1.3; px += 2) {
+          const nx = (px - centerX) / scale;
+          const inside = isInsideHeart(nx, ny);
+
+          if (inside && !inSegment) {
+            inSegment = true;
+            segStart = px;
+          } else if (!inside && inSegment) {
+            inSegment = false;
+            currentSegments.push({ start: segStart, end: px });
+          }
+        }
+
+        currentSegments.forEach(seg => {
+          let cursorX = seg.start;
+          const segWidth = seg.end - seg.start;
+
+          while (cursorX < seg.end) {
+            const text = phrases[phraseIndex % phrases.length];
+            const textWidth = ctx.measureText(text).width;
+            const gap = fontSize * 0.85;
+
+            if (cursorX + textWidth <= seg.end) {
+              rows.push({
+                text: text,
+                x: cursorX,
+                y: py,
+                fontSize: fontSize,
+                // Assign one of three wine-red tones for depth
+                tone: Math.random()
+              });
+              cursorX += textWidth + gap;
+              phraseIndex++;
+            } else {
+              // Try finding a shorter phrase from the list that fits the remaining edge
+              let fitted = false;
+              for (let offset = 1; offset < 15; offset++) {
+                const altText = phrases[(phraseIndex + offset) % phrases.length];
+                const altWidth = ctx.measureText(altText).width;
+                if (segWidth > altWidth && cursorX + altWidth <= seg.end) {
+                  rows.push({
+                    text: altText,
+                    x: cursorX,
+                    y: py,
+                    fontSize: fontSize,
+                    tone: Math.random()
+                  });
+                  phraseIndex += offset + 1;
+                  fitted = true;
+                  break;
+                }
+              }
+              break;
+            }
+          }
+        });
+      }
+    }
+
+    function render(time) {
+      ctx.fillStyle = '#050102';
+      ctx.fillRect(0, 0, width, height);
+
+      // Smooth heartbeat pulse
+      const pulse = 1 + Math.sin(time * 0.0025) * 0.02;
+
+      ctx.save();
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(pulse, pulse);
+      ctx.translate(-width / 2, -height / 2);
+
+      rows.forEach(item => {
+        ctx.font = `600 ${item.fontSize}px sans-serif`;
+
+        // Rich Wine Red / Burgundy / Merlot palette
+        if (item.tone > 0.78) {
+          // Highlight ruby-wine accent
+          ctx.shadowColor = '#a41623';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = '#b11226';
+        } else if (item.tone > 0.35) {
+          // Classic deep wine red
+          ctx.shadowColor = '#721121';
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = '#8b1e2f';
+        } else {
+          // Dark merlot shadow tone
+          ctx.shadowColor = '#4a0812';
+          ctx.shadowBlur = 5;
+          ctx.fillStyle = '#6e1423';
+        }
+
+        ctx.fillText(item.text, item.x, item.y);
+      });
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    window.addEventListener('resize', buildHeartLayout);
+    buildHeartLayout();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
